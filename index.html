@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>חדשות ביטחון | WAR ROOM</title>
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&family=Frank+Ruhl+Libre:wght@300;400;500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+</head>
+<body data-theme="dark-red">
+    <!-- Scan line overlay -->
+    <div class="scanlines"></div>
+
+    <!-- Alert Ticker -->
+    <div class="alert-ticker" id="alertTicker">
+        <span class="ticker-label">⚠ LIVE FEED</span>
+        <div class="ticker-track">
+            <span class="ticker-text" id="tickerText">מערכת מעקב פעילה — נתונים מתעדכנים בזמן אמת...</span>
+        </div>
+        <span class="ticker-time" id="tickerTime"></span>
+    </div>
+
+    <!-- Top Bar -->
+    <header class="top-bar">
+        <div class="top-bar-right">
+            <div class="hud-logo">
+                <div class="logo-radar">
+                    <div class="radar-sweep"></div>
+                </div>
+                <div class="logo-text">
+                    <h1>WAR ROOM</h1>
+                    <span class="logo-sub">חדר מצב — חדשות ביטחון</span>
+                </div>
+            </div>
+        </div>
+        <div class="top-bar-center">
+            <div class="status-indicators">
+                <div class="status-item">
+                    <span class="status-dot online"></span>
+                    <span class="status-label">RSS FEEDS</span>
+                    <span class="status-value" id="feedStatus">ACTIVE</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-dot online"></span>
+                    <span class="status-label">TELEGRAM</span>
+                    <span class="status-value">LINKED</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-dot warning"></span>
+                    <span class="status-label">REFRESH</span>
+                    <span class="status-value mono" id="refreshTimer">05:00</span>
+                </div>
+            </div>
+        </div>
+        <div class="top-bar-left">
+            <button class="refresh-btn" id="refreshBtn" title="רענן">⟳ SYNC</button>
+        </div>
+    </header>
+
+    <!-- Dashboard Grid -->
+    <main class="dashboard">
+
+        <!-- Panel: Tactical Map + Alerts (FULL WIDTH, prominent) -->
+        <section class="panel panel-map">
+            <div class="panel-header">
+                <span class="panel-corner tl"></span>
+                <span class="panel-corner tr"></span>
+                <h2><span class="panel-icon blink">●</span> מפת התרעות — PIKUD HAOREF LIVE</h2>
+                <span class="article-count" id="activeAlertCount">0 ACTIVE</span>
+            </div>
+            <div class="panel-body map-body">
+                <div id="tacticalMap" class="tactical-map"></div>
+                <div class="map-hud">
+                    <div class="map-hud-item">
+                        <span class="status-dot" id="alertStatusDot"></span>
+                        <span class="mono" id="alertStatusText">SCANNING...</span>
+                    </div>
+                </div>
+            </div>
+            <div class="panel-footer">
+                <span class="panel-corner bl"></span>
+                <span class="panel-corner br"></span>
+            </div>
+        </section>
+
+        <!-- Intel Channels Bar (compact horizontal) -->
+        <section class="intel-bar">
+            <span class="intel-bar-label"><span class="panel-icon">◈</span> INTEL CHANNELS</span>
+            <div class="intel-bar-channels">
+                <a href="https://t.me/aaborahma" target="_blank" class="intel-chip">
+                    <span class="intel-status online"></span>
+                    <span class="intel-chip-name">אבו עלי אקספרס</span>
+                    <span class="intel-chip-type">OSINT</span>
+                </a>
+                <a href="https://t.me/idabormy" target="_blank" class="intel-chip">
+                    <span class="intel-status online"></span>
+                    <span class="intel-chip-name">דובר צה״ל</span>
+                    <span class="intel-chip-type">OFFICIAL</span>
+                </a>
+                <a href="https://t.me/tzabormy" target="_blank" class="intel-chip">
+                    <span class="intel-status online"></span>
+                    <span class="intel-chip-name">צו 8</span>
+                    <span class="intel-chip-type">NEWS</span>
+                </a>
+            </div>
+        </section>
+
+        <!-- Panel: Live News Feed (FULL WIDTH) -->
+        <section class="panel panel-news">
+            <div class="panel-header">
+                <span class="panel-corner tl"></span>
+                <span class="panel-corner tr"></span>
+                <h2><span class="panel-icon">◉</span> עדכוני ביטחון — SECURITY FEED</h2>
+            </div>
+
+            <div class="source-tabs" id="sourceTabs">
+                <button class="source-tab active" data-source="all">ALL</button>
+                <button class="source-tab" data-source="ynet">YNET</button>
+                <button class="source-tab" data-source="walla">WALLA</button>
+                <button class="source-tab" data-source="maariv">MAARIV</button>
+                <button class="source-tab" data-source="israelhayom">ISR HAYOM</button>
+            </div>
+
+            <div class="panel-body news-scroll">
+                <div class="news-container" id="newsContainer">
+                    <div class="loading-spinner" id="newsLoading">
+                        <div class="spinner"></div>
+                        <p class="mono">LOADING INTEL...</p>
+                    </div>
+                    <div class="error-message" id="newsError" style="display:none;">
+                        <p>⚠ FEED UNAVAILABLE</p>
+                        <button class="retry-btn" id="retryBtn">↻ RETRY</button>
+                    </div>
+                </div>
+            </div>
+            <div class="panel-footer">
+                <span class="panel-corner bl"></span>
+                <span class="panel-corner br"></span>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="dash-footer">
+        <span class="mono">SYS ACTIVE</span>
+        <span>עדכון אחרון: <span id="lastUpdate">--</span></span>
+        <span class="footer-disclaimer">האתר מציג תוכן מצד שלישי. התוכן באחריות המקורות בלבד.</span>
+        <span class="mono">v1.0</span>
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="js/themes.js"></script>
+    <script src="js/alerts.js"></script>
+    <script src="js/news.js"></script>
+    <script src="js/telegram.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
